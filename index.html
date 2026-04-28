@@ -3,15 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>打字小英雄 </title>
+    <title>打字小英雄</title>
     <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
         body { font-family: 'Comic Neue', 'Comic Neue', 'Chalkboard SE', 'Microsoft YaHei', 'Segoe UI Emoji', cursive, sans-serif; background: linear-gradient(145deg, #1e4b8f 0%, #3b2b6b 100%); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; position: relative; overflow-x: hidden; }
         .star-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
         .star { position: absolute; background: #ffec80; border-radius: 50%; opacity: 0.6; animation: floatStar 8s infinite ease-in-out; }
         @keyframes floatStar { 0% { transform: translateY(0vh) rotate(0deg); opacity: 0; } 20% { opacity: 0.8; } 80% { opacity: 0.8; } 100% { transform: translateY(100vh) rotate(360deg); opacity: 0; } }
-        .login-panel, .game-panel, .teacher-panel { background: rgba(255,255,255,0.92); backdrop-filter: blur(2px); border-radius: 48px; box-shadow: 0 25px 45px rgba(0,0,0,0.3), inset 0 1px 2px rgba(255,255,255,0.6); max-width: 1100px; width: 100%; overflow: hidden; z-index: 2; border: 2px solid rgba(255,245,150,0.8); }
+        .login-panel, .game-panel, .teacher-panel { background: rgba(255,255,255,0.92); backdrop-filter: blur(2px); border-radius: 48px; box-shadow: 0 25px 45px rgba(0,0,0,0.3), inset 0 1px 2px rgba(255,255,255,0.6); max-width: 1400px; width: 100%; overflow: hidden; z-index: 2; border: 2px solid rgba(255,245,150,0.8); }
         .game-panel, .teacher-panel { display: none; }
         .header { background: linear-gradient(125deg, #ff9966, #ff5e62); padding: 20px 25px; text-align: center; color: white; border-bottom: 5px solid #ffdd77; }
         .header h1 { font-size: 2.6em; letter-spacing: 2px; text-shadow: 4px 4px 0 #c13b3b; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; gap: 15px; }
@@ -92,7 +93,7 @@
         .teacher-panel .user-info-bar { background: #ffefcf; padding: 8px 20px; border-radius: 40px; margin: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
         .teacher-stats { display: flex; flex-wrap: wrap; gap: 15px; margin: 20px 25px; }
         .teacher-stat-card { background: #fff0df; border-radius: 40px; padding: 12px 20px; flex: 1; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        .student-table-container { margin: 20px 25px; max-height: 60vh; overflow-y: auto; background: #fffef7; border-radius: 48px; padding: 10px; }
+        .student-table-container { margin: 20px 25px; max-height: 40vh; overflow-y: auto; background: #fffef7; border-radius: 48px; padding: 10px; }
         .student-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
         .student-table th, .student-table td { padding: 10px 6px; border-bottom: 1px solid #ffe0b5; text-align: center; }
         .student-table th { background: #ffefcf; color: #b45f1b; }
@@ -105,6 +106,21 @@
         .class-tabs { display: flex; gap: 15px; margin: 15px 25px 0 25px; }
         .class-tab { background: #ffefcf; border: none; padding: 8px 24px; border-radius: 40px; font-weight: bold; cursor: pointer; color: #b45f1b; }
         .class-tab.active { background: #ffb347; color: white; }
+        .viz-section { margin: 20px 25px; background: #fffaf2; border-radius: 40px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .viz-title { font-size: 1.4rem; font-weight: bold; margin-bottom: 15px; border-left: 8px solid #ff9966; padding-left: 15px; color: #5d3a1a; }
+        .rank-tabs { display: flex; gap: 12px; margin-bottom: 15px; flex-wrap: wrap; }
+        .rank-btn { background: #f1f5f9; border: none; padding: 6px 16px; border-radius: 40px; font-weight: 600; cursor: pointer; color: #334155; }
+        .rank-btn.active { background: #3b82f6; color: white; }
+        .rank-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .rank-table th, .rank-table td {padding: 8px 4px; border-bottom: 1px solid #f0e0c0;text-align: center;   /* 强制 居中*/  vertical-align: middle; /* 居中 */}         
+        .progress-bar-sm { background: #ddd2bb; border-radius: 20px; height: 6px; width: 100%; overflow: hidden; }
+        .progress-fill-sm { background: #3b82f6; height: 100%; width: 0%; }
+        .chart-box { margin-top: 20px; height: 260px; width: 100%; }
+        .student-selector-sm { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+        .student-selector-sm select { flex: 1; padding: 8px 12px; border-radius: 40px; border: 1px solid #ffb851; background: white; }
+        .viz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+        @media (max-width: 900px) { .viz-grid { grid-template-columns: 1fr; } }
+        .action-buttons { display: flex; justify-content: flex-end; gap: 15px; margin: 0 25px 20px 25px; }
     </style>
 </head>
 <body>
@@ -113,7 +129,11 @@
 <div class="login-panel" id="loginPanel">
     <div class="login-header"><h2>🐼 打字小英雄登录 🎒</h2><p style="font-size:1rem;">选择班级座位，云端自动同步 ⛅</p></div>
     <div class="login-box">
-        <div class="class-selector"><button class="class-btn active" data-class="304">🌟 304班</button><button class="class-btn" data-class="303">🌈 303班</button></div>
+        <!-- 班级顺序修改：303班在前，304班在后 -->
+        <div class="class-selector">
+                <button class="class-btn active" data-class="303">🌈 303班</button>
+                <button class="class-btn" data-class="304">🌟 304班</button>
+        </div>
         <div class="group-title">📚 选择组别 (A~H)</div>
         <div class="group-buttons" id="groupButtons"></div>
         <div class="group-title">🪑 座位号</div>
@@ -128,8 +148,50 @@
 
 <div class="game-panel" id="gamePanel"><div class="header"><h1>⌨️ 打字大挑战 🐼</h1><div class="stats"><div class="stat-item">⭐ 总星星 <span id="totalStars">0</span></div><div class="stat-item">⏱️ 时间 <span id="timer">00:00</span></div><div class="stat-item">🎯 准确率 <span id="accuracy">100%</span></div><div class="stat-item speed-display">⚡ 速度 <span class="speed-value" id="speed">0</span> 字/分</div></div><div class="user-info-bar"><span>👤 当前玩家: <strong id="currentUserName">--</strong></span><div><button class="logout-btn" id="logoutBtn">🚪 切换账号</button><button class="logout-btn teacher-back-btn" id="teacherBackBtn" style="display:none; background:#3498db;">🏠 返回管理</button></div></div></div><div class="main-content"><div id="menuScreen"><div class="stage-selector"><div class="stage-buttons"><button class="stage-btn active" data-stage="1">🌱 字词篇</button><button class="stage-btn" data-stage="2">📖 句段篇</button><button class="stage-btn" data-stage="3">⚡ 挑战篇</button><button class="stage-btn" data-stage="4">🏅 荣誉挑战</button></div></div><div class="level-selector" id="levelSelector"></div><div class="level-info"><div class="level-title" id="levelTitle">关卡1：单字练习</div><div class="level-desc" id="levelDesc">基础汉字，快乐打字</div></div><button class="btn btn-primary" onclick="window.startGame()" style="font-size:1.5rem; width:80%; margin:0 auto; display:block;">✨ 开始挑战 ✨</button></div><div id="gameScreen" class="hidden"><div class="level-info"><div class="level-title" id="gameLevelTitle"></div><div class="level-desc" id="gameLevelDesc"></div></div><div class="target-display"><div class="target-content" id="targetContent"><div class="pinyin" id="targetPinyin"></div><div class="character" id="targetCharacter"></div></div></div><div class="input-display"><input type="text" id="userInput" placeholder="输入汉字后按回车" autocomplete="off"></div><div class="controls"><button class="btn btn-secondary" onclick="window.checkTyping()">✓ 检查</button><button class="btn btn-secondary" onclick="window.pauseGame()">⏸️ 暂停</button><button class="btn btn-secondary" onclick="window.restartLevel()">🔄 重来</button><button class="btn btn-primary" onclick="window.nextLevel()">🏆 下一关</button><button class="btn btn-secondary" onclick="window.showMenu()">🏠 菜单</button></div><div class="progress"><div>📊 进度: <span id="progressText">0/10</span></div><div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div></div></div></div></div>
 
-<div class="teacher-panel" id="teacherPanel"><div class="header"><h1>👩‍🏫 教师管理后台</h1><div class="user-info-bar"><span>👤 当前教师: <strong id="teacherName">教师端</strong></span><div><button class="logout-btn teacher-game-btn" id="enterGameBtn">🎮 开始打字游戏</button><button class="logout-btn" id="teacherLogoutBtn">🚪 退出登录</button></div></div></div><div class="class-tabs"><button class="class-tab active" data-class="304">🌟 304班</button><button class="class-tab" data-class="303">🌈 303班</button></div><div class="teacher-stats" id="teacherStats"></div><div style="display: flex; justify-content: flex-end; margin: 0 25px;"><button class="btn btn-secondary" id="refreshTeacherBtn">🔄 刷新数据</button><button class="btn btn-secondary clear-all-btn" id="clearAllDataBtn" style="background:#c0392b;">🗑️ 清除所有学生数据</button></div><div class="student-table-container"><table class="student-table"><thead><tr><th>座位号</th><th>⭐总星星</th><th>已完成关卡</th><th>平均准确率</th><th>最高速度(字/分)</th><th>操作</th></tr></thead><tbody id="teacherStudentTbody"></tbody></table></div></div>
+<div class="teacher-panel" id="teacherPanel">
+    <div class="header"><h1>👩‍🏫 教师管理后台</h1><div class="user-info-bar"><span>👤 当前教师: <strong id="teacherName">教师端</strong></span><div><button class="logout-btn teacher-game-btn" id="enterGameBtn">🎮 开始打字游戏</button><button class="logout-btn" id="teacherLogoutBtn">🚪 退出登录</button></div></div></div>
+    <!-- 教师端班级选项卡顺序修改：303班在前，304班在后 -->
+    <div class="class-tabs">
+        <button class="class-tab active" data-class="303">🌈 303班</button>
+        <button class= "class-tab" data-class="304">🌟 304班</button>
+    </div>
+    <div class="teacher-stats" id="teacherStats"></div>
+    
+    <div class="action-buttons">
+        <button class="btn btn-secondary" id="refreshTeacherBtn">🔄 刷新数据</button>
+        <button class="btn btn-secondary clear-all-btn" id="clearAllDataBtn">🗑️ 清除所有学生数据</button>
+    </div>
+    <div class="student-table-container">
+        <table class="student-table"><thead><tr><th>座位号</th><th>⭐总星星</th><th>已完成关卡</th><th>平均准确率</th><th>最高速度(字/分)</th><th>操作</th></tr></thead><tbody id="teacherStudentTbody"></tbody></table>
+    </div>
+    
+    <div class="viz-grid">
+        <div class="viz-section" style="margin:0;">
+            <div class="viz-title">🏆 班级英雄榜</div>
+            <div class="rank-tabs" id="rankTabs">
+                <button data-rank="progress" class="rank-btn active">📚 进度榜</button>
+                <button data-rank="speed" class="rank-btn">⚡ 速度榜</button>
+                <button data-rank="accuracy" class="rank-btn">🎯 准确率榜</button>
+                <button data-rank="stars" class="rank-btn">⭐ 星星榜</button>
+            </div>
+            <div style="max-height: 300px; overflow-y: auto;">
+                <table class="rank-table"><thead id="rankTableHead"></thead><tbody id="rankTableBody"></tbody></table>
+            </div>
+        </div>
+        <div class="viz-section" style="margin:0;">
+            <div class="viz-title">📈 学生关卡速度曲线（字/分）</div>
+            <div class="student-selector-sm"><span>选择学生：</span><select id="speedStudentSelect"></select></div>
+            <div id="speedLineChart" class="chart-box"></div>
+        </div>
+    </div>
+    
+    <div class="viz-section">
+        <div class="viz-title">🔍 关卡瓶颈分析 | 班级通过率 (%)</div>
+        <div id="passRateChart" style="height: 300px; width: 100%;"></div>
+    </div>
+</div>
 
+<!-- 模态框 -->
 <div class="modal" id="studentDetailModal"><div class="modal-content"><div style="display: flex; justify-content: space-between;"><h2 id="detailStudentName"></h2><button class="btn btn-secondary" id="closeDetailBtn">✖ 关闭</button></div><div id="studentDetailContent"></div></div></div>
 <div class="modal" id="levelCompleteModal"><div class="modal-content"><h2>🎉 通关啦!</h2><div class="stars" id="levelStars"></div><div class="stats-info"><div>⏱️ 用时: <span id="levelTime"></span></div><div>🎯 准确率: <span id="levelAccuracy"></span></div><div>⚡ 速度: <span id="levelSpeed"></span></div></div><button class="btn btn-primary" onclick="window.nextLevel()">继续冒险</button><button class="btn btn-secondary" onclick="window.restartLevel()">重试本关</button></div></div>
 <div class="modal" id="stageCompleteModal"><div class="modal-content"><h2 id="stageCompleteTitle">🎉 恭喜完成字词篇！</h2><p style="font-size:1.2rem;">你已经征服了这个阶段，太厉害了！</p><button class="btn btn-primary" id="stageNextBtn">🚀 继续冒险</button><button class="btn btn-secondary" id="stageRetryBtn">🔄 重做本阶段</button></div></div>
@@ -137,17 +199,14 @@
 <div class="modal" id="confirmResetModal"><div class="modal-content"><h3>⚠️ 确认重置</h3><p id="resetConfirmMsg"></p><div style="display:flex; gap:15px; justify-content:center;"><button class="btn btn-secondary" id="cancelResetBtn">取消</button><button class="btn btn-primary" id="confirmResetActionBtn">确认重置</button></div></div></div>
 
 <script>
-    // ==================== Supabase 配置 + 混合云端/本地容灾 ====================
+    // ==================== Supabase 配置 ====================
     const SUPABASE_URL = "https://wljukyciqrhqbyoljdya.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsanVreWNpcXJocWJ5b2xqZHlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2ODUyMTYsImV4cCI6MjA5MDI2MTIxNn0.NqhOBFhMJE9mjqwZmcbZlLVXDC9YSR49-ptkwZpYQUE";
     let supabaseClient = null;
-    let cloudAvailable = false;    // 云端是否可用（表存在且能读写）
+    let cloudAvailable = false;
     try { if (window.supabase && window.supabase.createClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch(e) { console.warn(e); }
-    
-    // 带本地存储的 fallback 引擎 (保证游戏永不会因云端挂掉而崩溃)
     let fallbackMode = false;
     function updateCloudStatusUI() { const el = document.getElementById('cloudStatusMsg'); if(el) el.innerHTML = cloudAvailable ? '✅ 云端已同步 · 数据自动保存' : (fallbackMode ? '⚠️ 离线模式(数据保存至本机)，如需云端请检查Supabase配置' : '☁️ 正在检测云端...'); }
-    
     async function testCloudConnection() {
         if(!supabaseClient) { cloudAvailable=false; fallbackMode=true; updateCloudStatusUI(); return false; }
         try {
@@ -157,8 +216,6 @@
         } catch(e) { cloudAvailable=false; fallbackMode=true; updateCloudStatusUI(); return false; }
     }
     testCloudConnection();
-    
-    // 统一数据操作 (云端优先，降级到localStorage)
     async function loadPlayerData(studentId) {
         if(cloudAvailable && supabaseClient) {
             try {
@@ -167,7 +224,6 @@
                 if(error && error.code !== 'PGRST116') throw error;
             } catch(e) { console.warn("云端读取失败, 降级本地", e); }
         }
-        // fallback: localStorage
         const local = localStorage.getItem(`typing_${studentId}`);
         if(local) return JSON.parse(local);
         return { stars:0, unlockedLevels:[1], bestTimes:{}, bestWPM:{}, levelAccuracy:{} };
@@ -185,25 +241,28 @@
         if(cloudAvailable && supabaseClient) {
             try { const { data } = await supabaseClient.from('student_progress').select('*'); return data || []; } catch(e) { return []; }
         }
-        // 从localStorage聚合所有以typing_开头的键
         let all = [];
         for(let i=0;i<localStorage.length;i++) { let key=localStorage.key(i); if(key && key.startsWith('typing_')) { let sid=key.slice(8); let val=JSON.parse(localStorage.getItem(key)); all.push({ student_id:sid, stars:val.stars, unlocked_levels:val.unlockedLevels, best_times:val.bestTimes, best_wpm:val.bestWPM, level_accuracy:val.levelAccuracy }); } }
         return all;
     }
     async function resetStudentData(studentId) { await savePlayerData(studentId, { stars:0, unlockedLevels:[1], bestTimes:{}, bestWPM:{}, levelAccuracy:{} }); }
     
-    // 以下原有拼音、关卡数据、全局变量完全保留
+    // 拼音映射（完整）
     const pinyinMap = { '天':'tiān','地':'dì','人':'rén','口':'kǒu','手':'shǒu','足':'zú','日':'rì','月':'yuè','水':'shuǐ','火':'huǒ','太':'tài','阳':'yáng','星':'xīng','花':'huā','草':'cǎo','快':'kuài','乐':'lè','学':'xué','习':'xí','读':'dú','书':'shū','写':'xiě','字':'zì','校':'xiào','红':'hóng','绿':'lǜ','燕':'yàn','子':'zi','儿':'ér','香':'xiāng','唱':'chàng','笑':'xiào','甜':'tián','蜜':'mì','亮':'liàng','晶':'jīng','喜':'xǐ','洋':'yáng','画':'huà','蛇':'shé','添':'tiān','守':'shǒu','株':'zhū','待':'dài','兔':'tù','井':'jǐng','底':'dǐ','蛙':'wā','叶':'yè','公':'gōng','好':'hǎo','龙':'lóng','掩':'yǎn','耳':'ěr','盗':'dào','铃':'líng','对':'duì','牛':'niú','弹':'tán','琴':'qín','狐':'hú','假':'jiǎ','虎':'hǔ','威':'wēi','坐':'zuò','观':'guān','亡':'wáng','羊':'yáng','补':'bǔ','牢':'láo','拔':'bá','苗':'miáo','助':'zhù','长':'zhǎng','我':'wǒ','爱':'ài','向':'xiàng','上':'shàng','成':'chéng','团':'tuán','结':'jié','友':'yǒu','尊':'zūn','敬':'jìng','保':'bǎo','护':'hù','环':'huán','境':'jìng','认':'rèn','真':'zhēn','互':'hù','帮':'bāng','开':'kāi','心':'xīn','每':'měi','一':'yī','光':'guāng','灿':'càn','烂':'làn','鸟':'niǎo','语':'yǔ','怒':'nù','放':'fàng','帆':'fān','风':'fēng','顺':'shùn','戏':'xì','珠':'zhū','泰':'tài','安':'ān','福':'fú','临':'lín','门':'mén','大':'dà','高':'gāo','照':'zhào','清':'qīng','晨':'chén','金':'jīn','色':'sè','秋':'qiū','黄':'huáng','蝴':'hú','蝶':'dié','落':'luò','下':'xià','来':'lái','从':'cóng','小':'xiǎo','为':'wèi','做':'zuò','贡':'gòng','献':'xiàn','春':'chūn','百':'bǎi','盛':'shèng','果':'guǒ','实':'shí','累':'lěi','冬':'dōng','雪':'xuě','飘':'piāo','床':'chuáng','前':'qián','明':'míng','疑':'yí','是':'shì','霜':'shuāng','眠':'mián','觉':'jiào','闻':'wén','啼':'tí','白':'bái','依':'yī','尽':'jìn','河':'hé','流':'liú','锄':'chú','禾':'hé','午':'wǔ','汗':'hàn','滴':'dī','离':'lí','原':'yuán','枯':'kū','荣':'róng','你':'nǐ','吗':'ma','什':'shén','么':'me','蓝':'lán','色':'sè','会':'huì','飞':'fēi','雨':'yǔ','包':'bāo','起':'qǐ','去':'qù','呀':'ya','啊':'a','真':'zhēn','美':'měi','丽':'lì','神':'shén','奇':'qí','多':'duō','漂':'piào','亮':'liàng','厉':'lì','害':'hài','棒':'bàng','树':'shù','极':'jí','趣':'qù','早':'zǎo','谢':'xiè','客':'kè','见':'jiàn','关':'guān','照':'zhào','祝':'zhù','了':'le','叽':'jī','喳':'zhā','妈':'mā','讲':'jiǎng','故':'gù','事':'shi','很':'hěn','操':'cāo','场':'chǎng','同':'tóng','跑':'pǎo','步':'bù','让':'ràng','进':'jìn','升':'shēng','洒':'sǎ','满':'mǎn','变':'biàn','像':'xiàng','只':'zhī','们':'men','今':'jīn','的':'de','气':'qì','格':'gé','外':'wài','晴':'qíng','朗':'lǎng','着':'zhe','几':'jǐ','朵':'duǒ','云':'yún','明':'míng','图':'tú','馆':'guǎn','里':'lǐ','地':'de','看':'kàn','本':'běn','有':'yǒu','趣':'qù','烧':'shāo','肉':'ròu','扑':'pū','鼻':'bí','直':'zhí','流':'liú','因':'yīn','为':'wèi','所':'suǒ','以':'yǐ','取':'qǔ','消':'xiāo','运':'yùn','动':'dòng','努':'nǔ','力':'lì','得':'dé','绩':'jì','放':'fàng','假':'jià','出':'chū','玩':'wán','班':'bān','长':'zhǎng','负':'fù','责':'zé','虽':'suī','然':'rán','但':'dàn','仍':'réng','坚':'jiān','持':'chí','如':'rú','果':'guǒ','就':'jiù','他':'tā','不':'bù','非':'fēi','常':'cháng','勤':'qín','奋':'fèn','只':'zhǐ','才':'cái','能':'néng','解':'jiě','决':'jué','问':'wèn','题':'tí','恭':'gōng','喜':'xǐ','到':'dào','最':'zuì','终':'zhōng','智':'zhì','慧':'huì','勇':'yǒng','气':'qì','功':'gōng','加':'jiā','油':'yóu','年':'nián','一':'yì','马':'mǎ','当':'dāng','先':'xiān','发':'fā','制':'zhì','山':'shān','海':'hǎi','阔':'kuò','空':'kōng','穴':'xué','吹':'chuī','动':'dòng','弦':'xián','外':'wài','音':'yīn','信':'xìn','无':'wú','中':'zhōng','生':'shēng','是':'shì','四':'sì','十':'shí','吃':'chī','葡':'pú','萄':'tao','吐':'tǔ','皮':'pí','八':'bā','百':'bǎi','标':'biāo','兵':'bīng','奔':'bēn','北':'běi','坡':'pō','鲤':'lǐ','鱼':'yú','与':'yǔ','绿':'lǜ','驴':'lǘ','黑':'hēi','化':'huà','肥':'féi','灰':'huī','挥':'huī','路':'lù','勤':'qín','径':'jìng','涯':'yá','苦':'kǔ','作':'zuò','舟':'zhōu','少':'shào','壮':'zhuàng','老':'lǎo','徒':'tú','伤':'shāng','悲':'bēi','知':'zhī','识':'shi','量':'liàng','时':'shí','间':'jiān','金':'jīn','钱':'qián','胜':'shèng','利':'lì','请':'qǐng','怎':'zěn','走':'zǒu','这':'zhè','个':'gè','少':'shǎo','要':'yào','堡':'bǎo','给':'gěi','票':'piào','样':'yàng','名':'míng','已':'yǐ','经':'jīng','征':'zhēng','服':'fú','卡':'kǎ','正':'zhèng','键':'jiàn','盘':'pán','舞':'wǔ','者':'zhě','指':'zhǐ','尖':'jiān','魔':'mó','法':'fǎ','继':'jì','续':'xù','吧':'ba','愿':'yuàn','在':'zài','文':'wén','世':'shì','界':'jiè','由':'yóu','翱':'áo','翔':'xiáng' };
     function getPinyinForText(text) { let r=[]; for(let ch of text) r.push(pinyinMap[ch]||ch); return r.join(' '); }
+    
+    // 关卡数据
     const stagesData = [{ id:1, name:"字词篇", levels:[ { id:1, name:"🐣 单字乐园", desc:"基础汉字", items:["天","地","人","口","手","足","日","月","水","火"], targetCount:10 },{ id:2, name:"🐼 双字朋友", desc:"词语", items:["太阳","月亮","星星","花朵","小草","快乐","学习","读书","写字","校园"], targetCount:10 },{ id:3, name:"🌈 三字魔法", desc:"三字", items:["红太阳","绿草地","小燕子","花儿香","鸟儿唱","笑哈哈","甜蜜蜜","亮晶晶","喜洋洋","乐陶陶"], targetCount:10 },{ id:4, name:"🏅 四字成语", desc:"成语", items:["画蛇添足","守株待兔","井底之蛙","叶公好龙","掩耳盗铃","对牛弹琴","狐假虎威","坐井观天","亡羊补牢","拔苗助长"], targetCount:10 },{ id:5, name:"📚 短句练习", desc:"短句", items:["我爱学习","天天向上","快乐成长","团结友爱","尊敬师长","保护环境","热爱劳动","认真学习","互相帮助","开心每一天"], targetCount:10 },{ id:6, name:"🎈 综合词语", desc:"混合", items:["阳光灿烂","鸟语花香","心花怒放","一帆风顺","二龙戏珠","三阳开泰","四季平安","五福临门","六六大顺","七星高照"], targetCount:10 },{ id:7, name:"🔄 叠词乐园", desc:"ABB", items:["绿油油","红彤彤","黄澄澄","亮晶晶","金灿灿","白茫茫","笑嘻嘻","乐呵呵","胖乎乎","静悄悄"], targetCount:10 },{ id:8, name:"🤝 近义反义", desc:"对比", items:["高兴-快乐","喜欢-喜爱","美丽-漂亮","快速-迅速","大-小","多-少","高-矮","长-短","热-冷","好-坏"], targetCount:10 } ]},{ id:2, name:"句段篇", levels:[{ id:9, name:"🌟 简单句子", desc:"句号", items:["我是小学生。","我爱我的祖国。","今天天气真好。","我们一起做游戏。","老师辛苦了。","同学之间要友爱。","读书真有趣。","春天百花盛开。","秋天果实累累。","冬天雪花飘飘。"], targetCount:10 },{ id:10, name:"❓ 疑问句", desc:"问号", items:["你是谁？","这是什么花？","今天星期几？","你几岁了？","为什么天空是蓝的？","鸟儿为什么会飞？","你喜欢什么颜色？","明天会下雨吗？","你的书包在哪里？","我们一起去好吗？"], targetCount:10 },{ id:11, name:"❗ 感叹句", desc:"感叹", items:["真美丽啊！","太神奇了！","好开心呀！","多么漂亮！","真厉害！","太棒了！","好大一棵树！","真香啊！","快乐极了！","真有趣呀！"], targetCount:10 },{ id:12, name:"💬 对话", desc:"礼貌", items:["你好！","早上好！","谢谢！","不客气！","对不起！","没关系！","再见！","明天见！","请多关照！","祝你快乐！"], targetCount:10 },{ id:13, name:"📝 短段落", desc:"两句", items:["春天来了，花儿开了，真美丽。","小鸟在树上唱歌，叽叽喳喳。","妈妈给我讲故事，我很快乐。","校园里有操场，同学们在跑步。","我爱读书，读书让我进步。"], targetCount:5 },{ id:14, name:"🏞️ 优美段落", desc:"优美", items:["清晨，太阳升起，金色的阳光洒满大地。","秋天的树叶变黄了，像一只只蝴蝶飞落下来。","我们从小爱学习，长大为祖国做贡献。"], targetCount:3 },{ id:15, name:"📖 长句", desc:"较长", items:["今天的天气格外晴朗，蓝天上飘着几朵白云。","小明在图书馆里认真地看一本有趣的故事书。","妈妈做的红烧肉香气扑鼻，让人直流口水。"], targetCount:3 },{ id:16, name:"🔗 复合句", desc:"因为所以", items:["因为下雨，所以运动会取消了。","因为我努力了，所以取得了好成绩。","因为明天放假，所以我们可以出去玩。","因为他是班长，所以他要负责。","因为春天来了，所以花儿开了。"], targetCount:5 } ]},{ id:3, name:"挑战篇", levels:[{ id:17, name:"🔣 标点符号", desc:"符号", items:["，","。","！","？","；","：","“","”","‘","’","（","）","——","……","《","》","@","#","%","&"], targetCount:20 },{ id:18, name:"🔢 数字时间", desc:"数字", items:["2025","08:30","3.14","100%","1+1=2","5-3=2","9×9=81","12÷3=4","10:00","50%"], targetCount:10 },{ id:19, name:"✨ 混合符号", desc:"混合", items:["你好！123","今天天气真好！☀️","苹果5元。","电话：12345","邮箱：abc@123","快乐加倍++","星星⭐","加油！go","100分！","你真棒👍"], targetCount:10 },{ id:20, name:"📜 古诗名句", desc:"诗词", items:["床前明月光","疑是地上霜","春眠不觉晓","处处闻啼鸟","白日依山尽","黄河入海流","锄禾日当午","汗滴禾下土","离离原上草","一岁一枯荣"], targetCount:10 },{ id:21, name:"🏆 复杂长句", desc:"逻辑", items:["虽然天气很热，但我仍然坚持运动。","因为努力学习，所以成绩进步了。","如果明天下雨，我们就去图书馆。","他不但聪明，而且非常勤奋。","只有认真思考，才能解决问题。"], targetCount:5 },{ id:22, name:"🎉 终极挑战", desc:"综合", items:["恭喜你来到最终关！你是打字小英雄！","智慧+勇气=成功，继续加油吧！","2025年，我们一起进步，天天向上！"], targetCount:3 },{ id:23, name:"🐲 成语接龙", desc:"接龙", items:["一马当先","先发制人","人山人海","海阔天空","空穴来风","风吹草动","动人心弦","弦外之音","音信全无","无中生有"], targetCount:10 },{ id:24, name:"✍️ 诗词填空", desc:"补充", items:["床前明月光，疑是地上霜。","春眠不觉晓，处处闻啼鸟。","白日依山尽，黄河入海流。","锄禾日当午，汗滴禾下土。","离离原上草，一岁一枯荣。"], targetCount:5 } ]},{ id:4, name:"🏅 荣誉挑战", levels:[{ id:25, name:"⚡ 打字竞速", desc:"快速", items:["小兔子乖乖","把门开开","快点开开","我要进来","不开不开","妈妈没回来","谁来也不开"], targetCount:7 },{ id:26, name:"🙈 盲打挑战", desc:"盲打", items:["asdfjkl;","qwertyuiop","zxcvbnm","The quick brown fox","jumps over","the lazy dog"], targetCount:6 },{ id:27, name:"🗣️ 绕口令", desc:"绕口令", items:["四是四，十是十。","四是四，十是十，十四是十四。","吃葡萄不吐葡萄皮。","八百标兵奔北坡。","红鲤鱼与绿鲤鱼与驴。","黑化肥发灰会挥发。"], targetCount:6 },{ id:28, name:"🌍 中外名言", desc:"名言", items:["书山有路勤为径","学海无涯苦作舟","少壮不努力","老大徒伤悲","知识就是力量","时间就是金钱","坚持就是胜利"], targetCount:7 },{ id:29, name:"🏪 生活用语", desc:"实用", items:["请问图书馆怎么走？","这个多少钱？","我要一个汉堡。","请给我发票。","今天天气怎么样？","你叫什么名字？","很高兴认识你。"], targetCount:7 },{ id:30, name:"🏆 终极荣誉", desc:"王者", items:["你已经征服了所有关卡，成为真正的打字小英雄！","键盘上的舞者，指尖的魔法，继续加油吧！","愿你在文字的世界里自由翱翔！"], targetCount:3 } ]}];
-    const groups = ['A','B','C','D','E','F','G','H']; let normalIdentifiers = []; groups.forEach(g=>{for(let i=1;i<=6;i++) normalIdentifiers.push(g+i);}); const classSpecialStudents=['z1','z2','y1']; const teacherAccount='教师端'; const classList=['304','303']; const validAccounts=new Map(); classList.forEach(cls=>{ normalIdentifiers.forEach(id=>validAccounts.set(cls+id,cls+id+'123456')); classSpecialStudents.forEach(special=>validAccounts.set(cls+special,cls+special+'123456')); }); validAccounts.set(teacherAccount,'T123456');
-    let currentUser=null, playerData={stars:0,unlockedLevels:[1],bestTimes:{},bestWPM:{},levelAccuracy:{}}; let selectedClass='304', selectedIdentifier='A1'; let gameState={currentStage:1,currentLevel:1,currentItems:[],currentIndex:0,correctCount:0,totalCount:0,correctCharCount:0,startTime:null,timerInterval:null,isPaused:false,isPlaying:false}; let pendingResetAccount=null;
+    
+    const groups = ['A','B','C','D','E','F','G','H']; let normalIdentifiers = []; groups.forEach(g=>{for(let i=1;i<=6;i++) normalIdentifiers.push(g+i);}); const classSpecialStudents=['z1','z2','y1']; const teacherAccount='教师端'; const classList=['303','304']; // 顺序303,304
+    const validAccounts=new Map(); classList.forEach(cls=>{ normalIdentifiers.forEach(id=>validAccounts.set(cls+id,cls+id+'123456')); classSpecialStudents.forEach(special=>validAccounts.set(cls+special,cls+special+'123456')); }); validAccounts.set(teacherAccount,'T123456');
+    let currentUser=null, playerData={stars:0,unlockedLevels:[1],bestTimes:{},bestWPM:{},levelAccuracy:{}}; let selectedClass='303', selectedIdentifier='A1'; let gameState={currentStage:1,currentLevel:1,currentItems:[],currentIndex:0,correctCount:0,totalCount:0,correctCharCount:0,startTime:null,timerInterval:null,isPaused:false,isPlaying:false}; let pendingResetAccount=null;
+    
     async function refreshPlayer() { if(currentUser) { playerData = await loadPlayerData(currentUser); repairUnlockedData(); updateStatsUI(); updateLevelSelector(); } }
     function repairUnlockedData(){ if(!playerData.unlockedLevels) playerData.unlockedLevels=[1]; playerData.unlockedLevels.sort((a,b)=>a-b); if(!playerData.unlockedLevels.includes(1)) playerData.unlockedLevels.push(1); playerData.stars=playerData.stars||0; if(!playerData.bestTimes) playerData.bestTimes={}; if(!playerData.bestWPM) playerData.bestWPM={}; if(!playerData.levelAccuracy) playerData.levelAccuracy={}; }
     function updateStatsUI(){ document.getElementById('totalStars').innerText=playerData.stars; }
-    // 其余游戏逻辑函数 (startGame, checkTyping等) 沿用原框架并指向window, 因篇幅仅保留关键修正，原逻辑基本保留，确保调用refreshPlayer保存。
-    // 为防止遗漏, 快速挂载全局函数并将save集成到completeLevel中
-    window.startGame = function(){ /* 原逻辑略，但保留云端保存钩子 */ let stage=stagesData.find(s=>s.id===gameState.currentStage); let levelData=stage.levels.find(l=>l.id===gameState.currentLevel); if(!levelData) return; if(!playerData.unlockedLevels.includes(gameState.currentLevel)) { showFloatingFeedback("🔒 此关卡尚未解锁","#c62828"); return; } gameState.currentItems = [...levelData.items].sort(()=>Math.random()-0.5).slice(0, levelData.targetCount); gameState.currentIndex=0; gameState.correctCount=0; gameState.totalCount=0; gameState.correctCharCount=0; gameState.isPaused=false; gameState.isPlaying=true; document.getElementById('menuScreen').classList.add('hidden'); document.getElementById('gameScreen').classList.remove('hidden'); document.getElementById('userInput').value=''; document.getElementById('userInput').focus(); gameState.startTime=Date.now(); if(gameState.timerInterval) clearInterval(gameState.timerInterval); gameState.timerInterval=setInterval(()=>{ updateTimer(); updateRealtimeStats(); },1000); showCurrentTarget(); updateProgress(); updateAccuracy(); updateRealtimeStats(); document.addEventListener('keydown', handleGlobalEnter); }; 
+    
+    window.startGame = function(){ let stage=stagesData.find(s=>s.id===gameState.currentStage); let levelData=stage.levels.find(l=>l.id===gameState.currentLevel); if(!levelData) return; if(!playerData.unlockedLevels.includes(gameState.currentLevel)) { showFloatingFeedback("🔒 此关卡尚未解锁","#c62828"); return; } gameState.currentItems = [...levelData.items].sort(()=>Math.random()-0.5).slice(0, levelData.targetCount); gameState.currentIndex=0; gameState.correctCount=0; gameState.totalCount=0; gameState.correctCharCount=0; gameState.isPaused=false; gameState.isPlaying=true; document.getElementById('menuScreen').classList.add('hidden'); document.getElementById('gameScreen').classList.remove('hidden'); document.getElementById('userInput').value=''; document.getElementById('userInput').focus(); gameState.startTime=Date.now(); if(gameState.timerInterval) clearInterval(gameState.timerInterval); gameState.timerInterval=setInterval(()=>{ updateTimer(); updateRealtimeStats(); },1000); showCurrentTarget(); updateProgress(); updateAccuracy(); updateRealtimeStats(); document.addEventListener('keydown', handleGlobalEnter); }; 
     window.checkTyping = function(){ if(!gameState.isPlaying||gameState.isPaused) return; let inputElem=document.getElementById('userInput'); let userVal=inputElem.value.trim(); let target=gameState.currentItems[gameState.currentIndex]; if(userVal===target){ gameState.correctCount++; gameState.totalCount++; gameState.correctCharCount+=target.length; document.getElementById('targetContent').classList.add('correct'); showFloatingFeedback('✔️ 正确！','#2e7d32'); updateSpeed(); updateRealtimeStats(); setTimeout(()=>{ document.getElementById('targetContent').classList.remove('correct'); gameState.currentIndex++; showCurrentTarget(); updateProgress(); updateAccuracy(); },250); } else { gameState.totalCount++; document.getElementById('targetContent').classList.add('wrong'); showFloatingFeedback(`❌ 正确答案: ${target}`,'#c62828'); setTimeout(()=>document.getElementById('targetContent').classList.remove('wrong'),400); updateAccuracy(); updateRealtimeStats(); } inputElem.value=''; inputElem.classList.add(userVal===target?'correct':'wrong'); setTimeout(()=>inputElem.classList.remove('correct','wrong'),300); };
     function showCurrentTarget(){ if(gameState.currentIndex>=gameState.currentItems.length){ completeLevel(); return; } let target=gameState.currentItems[gameState.currentIndex]; document.getElementById('targetPinyin').innerText=getPinyinForText(target); document.getElementById('targetCharacter').innerText=target; }
     function updateProgress(){ let perc=(gameState.currentIndex/gameState.currentItems.length)*100; document.getElementById('progressFill').style.width=perc+'%'; document.getElementById('progressText').innerText=`${gameState.currentIndex}/${gameState.currentItems.length}`; }
@@ -223,22 +282,166 @@
     function selectLevel(levelId){ gameState.currentLevel=levelId; updateLevelSelector(); }
     function updateLevelSelector(){ let stage=stagesData.find(s=>s.id===gameState.currentStage); if(!stage) return; let container=document.getElementById('levelSelector'); container.innerHTML=''; stage.levels.forEach(level=>{ let btn=document.createElement('button'); btn.className='level-btn'; btn.innerText=level.name; const isUnlocked=playerData.unlockedLevels.includes(level.id); const completed=(playerData.bestTimes&&playerData.bestTimes[level.id]!==undefined); btn.onclick=()=>{ if(isUnlocked) selectLevel(level.id); else showFloatingFeedback("🔒 先完成前面的关卡吧！","#ff6600"); }; if(!isUnlocked){ btn.classList.add('locked'); btn.disabled=true; } else{ btn.disabled=false; if(completed) btn.classList.add('completed'); if(level.id===gameState.currentLevel) btn.classList.add('active'); } container.appendChild(btn); }); let current=stage.levels.find(l=>l.id===gameState.currentLevel); if(current){ document.getElementById('levelTitle').innerText=current.name; document.getElementById('levelDesc').innerText=current.desc; document.getElementById('gameLevelTitle').innerText=current.name; document.getElementById('gameLevelDesc').innerText=current.desc; } }
     function selectStage(stageId){ gameState.currentStage=stageId; document.querySelectorAll('.stage-btn').forEach(btn=>{ if(parseInt(btn.dataset.stage)===stageId) btn.classList.add('active'); else btn.classList.remove('active'); }); updateLevelSelector(); }
-    // 登录与教师UI构建部分 (保留原有实现，仅修改数据加载为refreshPlayer)
-    async function handleLogin(){ let fullAccount=(selectedIdentifier==='教师端')?teacherAccount:selectedClass+selectedIdentifier; let inputPwd=document.getElementById('loginPassword').value; if(fullAccount===teacherAccount&&validAccounts.get(fullAccount)!==inputPwd){ document.getElementById('loginError').innerText='❌ 教师密码错误'; return; } document.getElementById('loginError').innerText=''; if(fullAccount===teacherAccount){ currentUser=fullAccount; document.getElementById('teacherName').innerText=currentUser; document.getElementById('loginPanel').style.display='none'; document.getElementById('teacherPanel').style.display='block'; await loadTeacherDashboard('304'); }else{ currentUser=fullAccount; playerData=await loadPlayerData(currentUser); repairUnlockedData(); document.getElementById('currentUserName').innerText=currentUser; document.getElementById('teacherBackBtn').style.display='none'; document.getElementById('loginPanel').style.display='none'; document.getElementById('gamePanel').style.display='block'; if(gameState.timerInterval) clearInterval(gameState.timerInterval); gameState.isPlaying=false; document.getElementById('gameScreen').classList.add('hidden'); document.getElementById('menuScreen').classList.remove('hidden'); updateLevelSelector(); updateStatsUI(); selectStage(1); } }
-    // 教师面板略作适配云端/本地
-    async function loadTeacherDashboard(className){ /* 复用原逻辑，使用getAllStudentDocs */ let allDocs=await getAllStudentDocs(); let accountsList=[]; for(let g of groups) for(let i=1;i<=6;i++) accountsList.push(className+g+i); classSpecialStudents.forEach(s=>accountsList.push(className+s)); accountsList.sort(); let rows=[]; for(let acc of accountsList){ let doc=allDocs.find(d=>d.student_id===acc); let data=doc?{ stars:doc.stars, unlockedLevels:doc.unlocked_levels||[1], bestTimes:doc.best_times||{}, bestWPM:doc.best_wpm||{}, levelAccuracy:doc.level_accuracy||{} }:{ stars:0,unlockedLevels:[1],bestTimes:{},bestWPM:{},levelAccuracy:{} }; let completed=Object.keys(data.bestWPM||{}).length; let avgAcc=null; if(data.levelAccuracy&&Object.keys(data.levelAccuracy).length){ let s=0,c=0; for(let lvl in data.levelAccuracy){ s+=data.levelAccuracy[lvl]; c++; } avgAcc=Math.round(s/c); } let bestWPM=data.bestWPM?Math.max(...Object.values(data.bestWPM).map(v=>v||0),0):0; rows.push({acc,stars:data.stars,completed,avgAcc,bestWPM}); } let totalStars=rows.reduce((a,b)=>a+b.stars,0); let avgStars=accountsList.length?(totalStars/accountsList.length).toFixed(1):0; let avgCompleted=rows.reduce((a,b)=>a+b.completed,0)/accountsList.length; document.getElementById('teacherStats').innerHTML=`<div class="teacher-stat-card">👥 班级人数: ${accountsList.length}</div><div class="teacher-stat-card">⭐ 平均星星: ${avgStars}</div><div class="teacher-stat-card">🔓 平均已完成关卡: ${avgCompleted.toFixed(1)}/30</div>`; let tbody=document.getElementById('teacherStudentTbody'); tbody.innerHTML=''; rows.forEach(row=>{ let tr=document.createElement('tr'); tr.className='student-row'; tr.innerHTML=`<td>${row.acc.substring(3)}</td><td>${row.stars}</td><td>${row.completed}/30</td><td>${row.avgAcc?row.avgAcc+'%':'--'}</td><td>${row.bestWPM}</td><td><button class="reset-student-btn" data-account="${row.acc}">重置进度</button></td>`; tr.addEventListener('click',(e)=>{ if(e.target.tagName!=='BUTTON') showStudentDetail(row.acc); }); tbody.appendChild(tr); }); document.querySelectorAll('.reset-student-btn').forEach(btn=>btn.addEventListener('click',(e)=>{ e.stopPropagation(); pendingResetAccount=btn.getAttribute('data-account'); document.getElementById('resetConfirmMsg').innerHTML=`确定重置学生 <strong>${pendingResetAccount}</strong> 数据？`; document.getElementById('confirmResetModal').style.display='flex'; })); }
-    async function showStudentDetail(account){ let allDocs=await getAllStudentDocs(); let doc=allDocs.find(d=>d.student_id===account); let data=doc?{ stars:doc.stars, unlockedLevels:doc.unlocked_levels, bestTimes:doc.best_times, bestWPM:doc.best_wpm, levelAccuracy:doc.level_accuracy }:{ stars:0,unlockedLevels:[1],bestTimes:{},bestWPM:{},levelAccuracy:{} }; document.getElementById('detailStudentName').innerHTML=`${account.substring(3)} 同学 · 闯关记录`; let contentDiv=document.getElementById('studentDetailContent'); contentDiv.innerHTML=''; for(let stage of stagesData){ let stageDiv=document.createElement('div'); stageDiv.className='stage-group'; stageDiv.innerHTML=`<div class="stage-title">${stage.name}</div><table class="level-detail-table"><thead><tr><th>关卡</th><th>完成状态</th><th>最佳准确率</th></tr></thead><tbody></tbody></table>`; let tbody=stageDiv.querySelector('tbody'); stage.levels.forEach(level=>{ let completed=data.bestWPM&&data.bestWPM[level.id]!==undefined; let acc=data.levelAccuracy?data.levelAccuracy[level.id]:null; let status=completed?'✅ 已完成':'❌ 未完成'; let accText=acc?`${acc}%`:'--'; tbody.insertAdjacentHTML('beforeend',`<tr><td>${level.name}</td><td>${status}</td><td>${accText}</td></tr>`); }); contentDiv.appendChild(stageDiv); } document.getElementById('studentDetailModal').style.display='flex'; }
+    
+    // 登录界面UI构建
     function buildLoginUI(){ let groupDiv=document.getElementById('groupButtons'); groupDiv.innerHTML=''; groups.forEach(g=>{ let btn=document.createElement('button'); btn.innerText=g+'组'; btn.classList.add('group-btn'); btn.onclick=()=>{ selectedIdentifier=g+'1'; renderSeatGrid(); renderSpecialArea(); updateGroupHighlight(); }; groupDiv.appendChild(btn); }); selectedIdentifier='A1'; renderSeatGrid(); renderSpecialArea(); updateGroupHighlight(); }
     function renderSeatGrid(){ let seatDiv=document.getElementById('seatGrid'); if(/^[A-H][1-6]$/.test(selectedIdentifier)){ let currentGroup=selectedIdentifier[0]; seatDiv.innerHTML=''; for(let i=1;i<=6;i++){ let seatId=currentGroup+i; let btn=document.createElement('button'); btn.innerText=seatId; btn.classList.add('seat-btn'); if(selectedIdentifier===seatId) btn.classList.add('selected'); btn.onclick=()=>selectIdentifier(seatId); seatDiv.appendChild(btn); } }else if(selectedIdentifier==='教师端') seatDiv.innerHTML='<div class="seat-info-message">👩‍🏫 教师管理账号，可查看全班数据并开始游戏</div>'; else seatDiv.innerHTML='<div class="seat-info-message">✨ ✨</div>'; }
     function renderSpecialArea(){ let specialDiv=document.getElementById('specialArea'); specialDiv.innerHTML=''; classSpecialStudents.forEach(special=>{ let btn=document.createElement('button'); btn.innerText=special; btn.classList.add('special-btn'); if(selectedIdentifier===special) btn.classList.add('selected'); btn.onclick=()=>selectIdentifier(special); specialDiv.appendChild(btn); }); let teacherBtn=document.createElement('button'); teacherBtn.innerText='教师端'; teacherBtn.classList.add('special-btn'); if(selectedIdentifier==='教师端') teacherBtn.classList.add('selected'); teacherBtn.onclick=()=>selectIdentifier('教师端'); specialDiv.appendChild(teacherBtn); }
     function updateGroupHighlight(){ let isNormal=/^[A-H][1-6]$/.test(selectedIdentifier); document.querySelectorAll('.group-btn').forEach(btn=>{ if(isNormal&&btn.innerText[0]===selectedIdentifier[0]) btn.classList.add('active'); else btn.classList.remove('active'); }); }
     function selectIdentifier(id){ selectedIdentifier=id; renderSeatGrid(); renderSpecialArea(); updateGroupHighlight(); }
     function generateStarsBg(){ let container=document.getElementById('starBg'); for(let i=0;i<80;i++){ let star=document.createElement('div'); star.classList.add('star'); let size=Math.random()*5+2; star.style.width=size+'px'; star.style.height=size+'px'; star.style.left=Math.random()*100+'%'; star.style.animationDelay=Math.random()*15+'s'; star.style.animationDuration=Math.random()*12+5+'s'; container.appendChild(star); } }
-    function bindEvents(){ document.getElementById('doLoginBtn').onclick=handleLogin; document.getElementById('logoutBtn').onclick=()=>location.reload(); document.getElementById('teacherLogoutBtn').onclick=()=>location.reload(); document.getElementById('enterGameBtn').onclick=async()=>{ currentUser=teacherAccount; playerData=await loadPlayerData(currentUser); repairUnlockedData(); document.getElementById('currentUserName').innerText=currentUser; document.getElementById('teacherBackBtn').style.display='inline-block'; document.getElementById('teacherPanel').style.display='none'; document.getElementById('gamePanel').style.display='block'; if(gameState.timerInterval) clearInterval(gameState.timerInterval); gameState.isPlaying=false; document.getElementById('gameScreen').classList.add('hidden'); document.getElementById('menuScreen').classList.remove('hidden'); updateLevelSelector(); updateStatsUI(); selectStage(1); }; document.getElementById('teacherBackBtn').onclick=async()=>{ if(gameState.timerInterval) clearInterval(gameState.timerInterval); gameState.isPlaying=false; document.getElementById('gamePanel').style.display='none'; document.getElementById('teacherPanel').style.display='block'; await loadTeacherDashboard(currentClass); }; document.getElementById('refreshTeacherBtn').onclick=async()=>await loadTeacherDashboard(currentClass); document.getElementById('clearAllDataBtn').onclick=async()=>{ if(confirm('⚠️ 永久删除所有学生数据？')){ let all=[...getStudentsByClass('304'),...getStudentsByClass('303')]; for(let acc of all) await resetStudentData(acc); await loadTeacherDashboard(currentClass); alert(`已清除 ${all.length} 名学生数据`); } }; document.getElementById('closeDetailBtn').onclick=()=>document.getElementById('studentDetailModal').style.display='none'; document.getElementById('cancelResetBtn').onclick=()=>{ document.getElementById('confirmResetModal').style.display='none'; pendingResetAccount=null; }; document.getElementById('confirmResetActionBtn').onclick=async()=>{ if(pendingResetAccount){ await resetStudentData(pendingResetAccount); pendingResetAccount=null; await loadTeacherDashboard(currentClass); } document.getElementById('confirmResetModal').style.display='none'; }; document.querySelectorAll('.class-tab').forEach(tab=>{ tab.onclick=async()=>{ document.querySelectorAll('.class-tab').forEach(t=>t.classList.remove('active')); tab.classList.add('active'); currentClass=tab.dataset.class; await loadTeacherDashboard(currentClass); }; }); document.getElementById('stageNextBtn').onclick=()=>{ document.getElementById('stageCompleteModal').style.display='none'; let nextStageId=gameState.currentStage+1; if(nextStageId<=4){ selectStage(nextStageId); let nextStage=stagesData.find(s=>s.id===nextStageId); if(nextStage&&nextStage.levels.length){ selectLevel(nextStage.levels[0].id); window.startGame(); } else window.showMenu(); } else{ alert("🏆 恭喜你完成了所有阶段！"); window.showMenu(); } }; document.getElementById('stageRetryBtn').onclick=()=>{ document.getElementById('stageCompleteModal').style.display='none'; let stage=stagesData.find(s=>s.id===gameState.currentStage); if(stage&&stage.levels.length){ selectLevel(stage.levels[0].id); window.startGame(); } else window.showMenu(); }; document.querySelectorAll('.stage-btn').forEach(btn=>{ btn.onclick=()=>selectStage(parseInt(btn.dataset.stage)); }); document.querySelectorAll('.class-btn').forEach(btn=>{ btn.onclick=()=>{ document.querySelectorAll('.class-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); selectedClass=btn.dataset.class; selectedIdentifier='A1'; buildLoginUI(); }; }); selectStage(1); }
-    function getStudentsByClass(className){ let arr=[]; for(let g of groups) for(let i=1;i<=6;i++) arr.push(className+g+i); classSpecialStudents.forEach(s=>arr.push(className+s)); return arr; }
+    
+    // 教师端可视化函数
+    let currentClass = '303';
+    let allStudentsDataCache = [];
+    async function buildStudentDataList(className) {
+        const allDocs = await getAllStudentDocs();
+        const studentAccounts = [];
+        for(let g of groups) for(let i=1;i<=6;i++) studentAccounts.push(className+g+i);
+        classSpecialStudents.forEach(s=>studentAccounts.push(className+s));
+        const result = [];
+        for(const acc of studentAccounts) {
+            const doc = allDocs.find(d=>d.student_id===acc);
+            const data = doc ? { stars:doc.stars, unlockedLevels:doc.unlocked_levels||[1], bestTimes:doc.best_times||{}, bestWPM:doc.best_wpm||{}, levelAccuracy:doc.level_accuracy||{} } : { stars:0, unlockedLevels:[1], bestTimes:{}, bestWPM:{}, levelAccuracy:{} };
+            const speedPerLevel = [];
+            for(let i=1;i<=30;i++) speedPerLevel.push(data.bestWPM[i] !== undefined ? data.bestWPM[i] : null);
+            let accValues = Object.values(data.levelAccuracy);
+            let avgAcc = accValues.length ? (accValues.reduce((a,b)=>a+b,0)/accValues.length) : 0;
+            let maxSpeed = Math.max(...Object.values(data.bestWPM).map(v=>v||0),0);
+            const completedCount = Object.keys(data.bestWPM).length;
+            result.push({ seat: acc.substring(3), fullAccount: acc, stars: data.stars, completedCount, avgAccuracy: Math.round(avgAcc), maxSpeed, speedPerLevel, bestWPM: data.bestWPM });
+        }
+        return result;
+    }
+    let currentRankType = 'progress';
+    function renderRanking(studentsList) {
+        let sorted = [...studentsList];
+        let metric = '';
+        if(currentRankType==='progress') { sorted.sort((a,b)=>b.completedCount-a.completedCount); metric='完成关卡'; }
+        else if(currentRankType==='speed') { sorted.sort((a,b)=>b.maxSpeed-a.maxSpeed); metric='最高速度(字/分)'; }
+        else if(currentRankType==='accuracy') { sorted.sort((a,b)=>b.avgAccuracy-a.avgAccuracy); metric='平均准确率(%)'; }
+        else { sorted.sort((a,b)=>b.stars-a.stars); metric='总星星'; }
+        const thead = document.getElementById('rankTableHead');
+        thead.innerHTML = `<tr><th>排名</th><th>学生</th><th>${metric}</th>${currentRankType==='progress'?'<th>进度条</th>':''}</tr>`;
+        const tbody = document.getElementById('rankTableBody'); tbody.innerHTML='';
+        sorted.forEach((s,idx)=>{
+            let medal = idx===0?'🥇':idx===1?'🥈':idx===2?'🥉':'';
+            let value = (currentRankType==='progress')?`${s.completedCount}/30`:(currentRankType==='speed')?`${s.maxSpeed}`:(currentRankType==='accuracy')?`${s.avgAccuracy}%`:`${s.stars}`;
+            let progressHtml = '';
+            if(currentRankType==='progress') { let percent = (s.completedCount/30)*100; progressHtml = `<div class="progress-bar-sm"><div class="progress-fill-sm" style="width:${percent}%;"></div></div>`; }
+            tbody.innerHTML += `<tr style="cursor:pointer" data-seat="${s.fullAccount}"><td>${medal} ${idx+1}</td><td><strong>${s.seat}</strong></td><td>${value}</td>${currentRankType==='progress'?`<td style="width:100px">${progressHtml}</td>`:''}</tr>`;
+        });
+        document.querySelectorAll('#rankTableBody tr').forEach(tr=>{ tr.addEventListener('click',()=>{ let acc=tr.getAttribute('data-seat'); if(acc){ document.getElementById('speedStudentSelect').value=acc; renderSpeedLineChart(acc,studentsList); } }); });
+    }
+    function renderPassRateChart(studentsList) {
+        const levelCount = new Array(31).fill(0);
+        studentsList.forEach(s => { for(let lvl=1;lvl<=30;lvl++) if(s.bestWPM[lvl] !== undefined) levelCount[lvl]++; });
+        const total = studentsList.length;
+        const passRates = levelCount.slice(1).map(c => total? (c/total*100).toFixed(1) : 0);
+        const chart = echarts.init(document.getElementById('passRateChart'));
+        chart.setOption({ 
+            tooltip: { trigger:'axis', formatter:'{b}<br/>通过率: {c}%' }, 
+            xAxis: { type:'category', data: Array.from({length:30},(_,i)=>`关卡${i+1}`), axisLabel: { rotate: 45, interval: 0 } }, // 强制显示所有标签，包括关卡30
+            yAxis: { type:'value', name:'通过率 (%)', max:100 }, 
+            series: [{ type:'bar', data: passRates, itemStyle: { color: (p)=>p.value<50?'#ef4444':p.value<70?'#f59e0b':'#3b82f6', borderRadius:[6,6,0,0] }, label: { show: true, position:'top', formatter:'{c}%' } }] 
+        });
+    }
+    let speedChartInstance = null;
+    function renderSpeedLineChart(fullAccount, studentsList) {
+        const student = studentsList.find(s => s.fullAccount === fullAccount);
+        if(!student) return;
+        const xData=[], yData=[];
+        for(let i=1;i<=30;i++) { let spd = student.speedPerLevel[i-1]; if(spd !== null) { xData.push(`关卡${i}`); yData.push(spd); } }
+        const dom = document.getElementById('speedLineChart');
+        if(speedChartInstance) speedChartInstance.dispose();
+        speedChartInstance = echarts.init(dom);
+        speedChartInstance.setOption({ tooltip: { trigger:'axis', formatter:'{b}<br/>速度: {c} 字/分' }, xAxis: { type:'category', data: xData, axisLabel: { rotate: 30, interval: 3 } }, yAxis: { type:'value', name:'字/分' }, series: [{ type:'line', data: yData, smooth: false, lineStyle: { width:2, color:'#ff9966' }, symbol:'circle', areaStyle: { opacity:0.1 } }] });
+    }
+    async function refreshVisualizations(className) {
+        const studentsList = await buildStudentDataList(className);
+        allStudentsDataCache = studentsList;
+        renderRanking(studentsList);
+        renderPassRateChart(studentsList);
+        const select = document.getElementById('speedStudentSelect');
+        select.innerHTML = '';
+        studentsList.forEach(s => { let opt=document.createElement('option'); opt.value=s.fullAccount; opt.textContent=`${s.seat} (⭐${s.stars})`; select.appendChild(opt); });
+        if(studentsList.length) { select.value = studentsList[0].fullAccount; renderSpeedLineChart(studentsList[0].fullAccount, studentsList); }
+        select.onchange = () => renderSpeedLineChart(select.value, studentsList);
+    }
+    async function loadTeacherDashboard(className) {
+        currentClass = className;
+        let allDocs = await getAllStudentDocs();
+        let accountsList = [];
+        for(let g of groups) for(let i=1;i<=6;i++) accountsList.push(className+g+i);
+        classSpecialStudents.forEach(s=>accountsList.push(className+s));
+        accountsList.sort();
+        let rows = [];
+        for(let acc of accountsList){
+            let doc = allDocs.find(d=>d.student_id===acc);
+            let data = doc?{ stars:doc.stars, unlockedLevels:doc.unlocked_levels||[1], bestTimes:doc.best_times||{}, bestWPM:doc.best_wpm||{}, levelAccuracy:doc.level_accuracy||{} }:{ stars:0,unlockedLevels:[1],bestTimes:{},bestWPM:{},levelAccuracy:{} };
+            let completed = Object.keys(data.bestWPM).length;
+            let avgAcc = null;
+            if(data.levelAccuracy && Object.keys(data.levelAccuracy).length){ let s=0,c=0; for(let lvl in data.levelAccuracy){ s+=data.levelAccuracy[lvl]; c++; } avgAcc=Math.round(s/c); }
+            let bestWPM = data.bestWPM?Math.max(...Object.values(data.bestWPM).map(v=>v||0),0):0;
+            rows.push({acc,stars:data.stars,completed,avgAcc,bestWPM});
+        }
+        let totalStars = rows.reduce((a,b)=>a+b.stars,0);
+        let avgStars = accountsList.length?(totalStars/accountsList.length).toFixed(1):0;
+        let avgCompleted = rows.reduce((a,b)=>a+b.completed,0)/accountsList.length;
+        document.getElementById('teacherStats').innerHTML=`<div class="teacher-stat-card">👥 班级人数: ${accountsList.length}</div><div class="teacher-stat-card">⭐ 平均星星: ${avgStars}</div><div class="teacher-stat-card">🔓 平均已完成关卡: ${avgCompleted.toFixed(1)}/30</div>`;
+        let tbody=document.getElementById('teacherStudentTbody'); tbody.innerHTML='';
+        rows.forEach(row=>{ let tr=document.createElement('tr'); tr.className='student-row'; tr.innerHTML=`<td>${row.acc.substring(3)}</td><td>${row.stars}</td><td>${row.completed}/30</td><td>${row.avgAcc?row.avgAcc+'%':'--'}</td><td>${row.bestWPM}</td><td><button class="reset-student-btn" data-account="${row.acc}">重置进度</button></td>`; tr.addEventListener('click',(e)=>{ if(e.target.tagName!=='BUTTON') showStudentDetail(row.acc); }); tbody.appendChild(tr); });
+        document.querySelectorAll('.reset-student-btn').forEach(btn=>btn.addEventListener('click',(e)=>{ e.stopPropagation(); pendingResetAccount=btn.getAttribute('data-account'); document.getElementById('resetConfirmMsg').innerHTML=`确定重置学生 <strong>${pendingResetAccount}</strong> 数据？`; document.getElementById('confirmResetModal').style.display='flex'; }));
+        await refreshVisualizations(className);
+    }
+    async function showStudentDetail(account){
+        let allDocs=await getAllStudentDocs();
+        let doc=allDocs.find(d=>d.student_id===account);
+        let data=doc?{ stars:doc.stars, unlockedLevels:doc.unlocked_levels, bestTimes:doc.best_times, bestWPM:doc.best_wpm, levelAccuracy:doc.level_accuracy }:{ stars:0,unlockedLevels:[1],bestTimes:{},bestWPM:{},levelAccuracy:{} };
+        document.getElementById('detailStudentName').innerHTML=`${account.substring(3)} 同学 · 闯关记录`;
+        let contentDiv=document.getElementById('studentDetailContent'); contentDiv.innerHTML='';
+        for(let stage of stagesData){
+            let stageDiv=document.createElement('div'); stageDiv.className='stage-group';
+            stageDiv.innerHTML=`<div class="stage-title">${stage.name}</div><table class="level-detail-table"><thead><tr><th>关卡</th><th>完成状态</th><th>最佳准确率</th></tr></thead><tbody></tbody></table>`;
+            let tbody=stageDiv.querySelector('tbody');
+            stage.levels.forEach(level=>{
+                let completed=data.bestWPM&&data.bestWPM[level.id]!==undefined;
+                let acc=data.levelAccuracy?data.levelAccuracy[level.id]:null;
+                let status=completed?'✅ 已完成':'❌ 未完成';
+                let accText=acc?`${acc}%`:'--';
+                tbody.insertAdjacentHTML('beforeend',`<tr><td>${level.name}</td><td>${status}</td><td>${accText}</td></tr>`);
+            });
+            contentDiv.appendChild(stageDiv);
+        }
+        document.getElementById('studentDetailModal').style.display='flex';
+    }
+    
+    // 登录处理
+    async function handleLogin(){ let fullAccount=(selectedIdentifier==='教师端')?teacherAccount:selectedClass+selectedIdentifier; let inputPwd=document.getElementById('loginPassword').value; if(fullAccount===teacherAccount&&validAccounts.get(fullAccount)!==inputPwd){ document.getElementById('loginError').innerText='❌ 教师密码错误'; return; } document.getElementById('loginError').innerText=''; if(fullAccount===teacherAccount){ currentUser=fullAccount; document.getElementById('teacherName').innerText=currentUser; document.getElementById('loginPanel').style.display='none'; document.getElementById('teacherPanel').style.display='block'; await loadTeacherDashboard('303'); }else{ currentUser=fullAccount; playerData=await loadPlayerData(currentUser); repairUnlockedData(); document.getElementById('currentUserName').innerText=currentUser; document.getElementById('teacherBackBtn').style.display='none'; document.getElementById('loginPanel').style.display='none'; document.getElementById('gamePanel').style.display='block'; if(gameState.timerInterval) clearInterval(gameState.timerInterval); gameState.isPlaying=false; document.getElementById('gameScreen').classList.add('hidden'); document.getElementById('menuScreen').classList.remove('hidden'); updateLevelSelector(); updateStatsUI(); selectStage(1); } }
+    
+    // 事件绑定
+    function bindEvents(){
+        document.getElementById('doLoginBtn').onclick=handleLogin;
+        document.getElementById('logoutBtn').onclick=()=>location.reload();
+        document.getElementById('teacherLogoutBtn').onclick=()=>location.reload();
+        document.getElementById('enterGameBtn').onclick=async()=>{ currentUser=teacherAccount; playerData=await loadPlayerData(currentUser); repairUnlockedData(); document.getElementById('currentUserName').innerText=currentUser; document.getElementById('teacherBackBtn').style.display='inline-block'; document.getElementById('teacherPanel').style.display='none'; document.getElementById('gamePanel').style.display='block'; if(gameState.timerInterval) clearInterval(gameState.timerInterval); gameState.isPlaying=false; document.getElementById('gameScreen').classList.add('hidden'); document.getElementById('menuScreen').classList.remove('hidden'); updateLevelSelector(); updateStatsUI(); selectStage(1); };
+        document.getElementById('teacherBackBtn').onclick=async()=>{ if(gameState.timerInterval) clearInterval(gameState.timerInterval); gameState.isPlaying=false; document.getElementById('gamePanel').style.display='none'; document.getElementById('teacherPanel').style.display='block'; await loadTeacherDashboard(currentClass); };
+        document.getElementById('refreshTeacherBtn').onclick=async()=>await loadTeacherDashboard(currentClass);
+        document.getElementById('clearAllDataBtn').onclick=async()=>{ if(confirm('⚠️ 永久删除所有学生数据？')){ let all=[]; for(let g of groups) for(let i=1;i<=6;i++) all.push(currentClass+g+i); classSpecialStudents.forEach(s=>all.push(currentClass+s)); for(let acc of all) await resetStudentData(acc); await loadTeacherDashboard(currentClass); alert(`已清除 ${all.length} 名学生数据`); } };
+        document.getElementById('closeDetailBtn').onclick=()=>document.getElementById('studentDetailModal').style.display='none';
+        document.getElementById('cancelResetBtn').onclick=()=>{ document.getElementById('confirmResetModal').style.display='none'; pendingResetAccount=null; };
+        document.getElementById('confirmResetActionBtn').onclick=async()=>{ if(pendingResetAccount){ await resetStudentData(pendingResetAccount); pendingResetAccount=null; await loadTeacherDashboard(currentClass); } document.getElementById('confirmResetModal').style.display='none'; };
+        document.querySelectorAll('.class-tab').forEach(tab=>{ tab.onclick=async()=>{ document.querySelectorAll('.class-tab').forEach(t=>t.classList.remove('active')); tab.classList.add('active'); currentClass=tab.dataset.class; await loadTeacherDashboard(currentClass); }; });
+        document.getElementById('stageNextBtn').onclick=()=>{ document.getElementById('stageCompleteModal').style.display='none'; let nextStageId=gameState.currentStage+1; if(nextStageId<=4){ selectStage(nextStageId); let nextStage=stagesData.find(s=>s.id===nextStageId); if(nextStage&&nextStage.levels.length){ selectLevel(nextStage.levels[0].id); window.startGame(); } else window.showMenu(); } else{ alert("🏆 恭喜你完成了所有阶段！"); window.showMenu(); } };
+        document.getElementById('stageRetryBtn').onclick=()=>{ document.getElementById('stageCompleteModal').style.display='none'; let stage=stagesData.find(s=>s.id===gameState.currentStage); if(stage&&stage.levels.length){ selectLevel(stage.levels[0].id); window.startGame(); } else window.showMenu(); };
+        document.querySelectorAll('.stage-btn').forEach(btn=>{ btn.onclick=()=>selectStage(parseInt(btn.dataset.stage)); });
+        document.querySelectorAll('.class-btn').forEach(btn=>{ btn.onclick=()=>{ document.querySelectorAll('.class-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); selectedClass=btn.dataset.class; selectedIdentifier='A1'; buildLoginUI(); }; });
+        selectStage(1);
+        document.querySelectorAll('.rank-btn').forEach(btn=>{ btn.addEventListener('click',()=>{ document.querySelectorAll('.rank-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); currentRankType = btn.getAttribute('data-rank'); renderRanking(allStudentsDataCache); }); });
+    }
+    
     function init(){ generateStarsBg(); buildLoginUI(); bindEvents(); }
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
-    window.selectStage=selectStage; window.selectLevel=selectLevel;
 </script>
 </body>
 </html>
